@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>รายงานเวร รปภ.</title>
+<meta name="claude:search" content="A Thai duty handover report generator. Pick the security guard, crime-scene team leader and senior duty officer from a saved personnel list and copy a ready-made report text with Thai dates. Blue Hawaii sky gradient with drifting pixel-art clouds. Similar to a form or template generator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai+Looped:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#06304d;--card:rgba(222,240,250,.9);--line:#9fd8ee;--accent:#0a8fd6;--accent2:#12c2c9;--field:#fff;--danger:#e0527a;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#e6f6ff;--card:rgba(8,40,70,.85);--line:#2a6e96;--field:#0b3354}}
+:root[data-theme="dark"]{--ink:#e6f6ff;--card:rgba(8,40,70,.85);--line:#2a6e96;--field:#0b3354}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:"IBM Plex Sans Thai Looped","Sarabun","Noto Sans Thai",system-ui,sans-serif;color:var(--ink);
+background:linear-gradient(180deg,#1f8fc4 0%,#1471b8 35%,#0f4f96 68%,#0e8c9a 100%) fixed;background-color:#0f4f96;overflow-x:hidden}
+.cloud{position:fixed;left:-700px;image-rendering:pixelated;opacity:.85;filter:brightness(.92);pointer-events:none;animation:drift linear infinite;z-index:0}
+@keyframes drift{to{transform:translateX(calc(100vw + 1400px))}}
+main{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:18px 14px 40px}
+h1{font-size:1.5rem;margin:6px 0 14px;color:#fff;text-shadow:2px 2px 0 #0a5f9e;letter-spacing:.5px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs button{flex:1;padding:10px;border:3px solid #fff;background:#0a8fd6;color:#fff;font:inherit;font-weight:700;cursor:pointer;box-shadow:3px 3px 0 #0a5f9e}
+.tabs button.on{background:#ffe066;color:#6a4a00}
+.card{background:var(--card);border:3px solid #fff;box-shadow:4px 4px 0 rgba(10,95,158,.6);padding:14px;margin-bottom:14px;backdrop-filter:blur(4px)}
+label{display:block;font-size:.85rem;font-weight:700;margin:10px 0 4px}
+input[type=text],input[type=tel],input[type=date],select,textarea{width:100%;padding:9px;border:2px solid var(--line);background:var(--field);color:var(--ink);font:inherit;border-radius:0}
+textarea{min-height:330px;white-space:pre-wrap;line-height:1.5}
+.btn{padding:10px 16px;border:3px solid #fff;background:var(--accent);color:#fff;font:inherit;font-weight:700;cursor:pointer;box-shadow:3px 3px 0 #0a5f9e;margin-top:10px}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #0a5f9e}
+.btn.del{background:var(--danger);box-shadow:3px 3px 0 #8a2646;padding:6px 10px;margin:0}
+.btn.ed{background:#12a5a8;box-shadow:3px 3px 0 #0b6f72;padding:6px 10px;margin:0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:560px){.row{grid-template-columns:1fr}}
+.checks{display:flex;flex-wrap:wrap;gap:14px;margin-top:6px}
+.checks label{display:flex;align-items:center;gap:6px;margin:0;font-weight:600}
+.p{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:2px dashed var(--line);padding:8px 0}
+.p:last-child{border:0}
+.tag{display:inline-block;font-size:.7rem;background:#ffe066;color:#6a4a00;padding:1px 6px;margin:2px 4px 0 0;font-weight:700}
+.msg{font-size:.85rem;color:var(--danger);min-height:1.2em;margin-top:6px;font-weight:700}
+.hide{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>🌞 รายงานเวร รปภ.</h1>
+<div class="tabs"><button id="tR" class="on">รายงาน</button><button id="tP">บุคลากร</button></div>
+
+<section id="vR">
+ <div class="card">
+  <div class="row">
+   <div><label>วันที่ปัจจุบัน (วันสิ้นสุดเวร)</label><div style="display:flex;gap:6px"><input type="text" id="dtxt" inputmode="numeric" placeholder="dd/mm/yy (พ.ศ.)" maxlength="8"><button class="btn" id="dbtn" type="button" style="margin:0;padding:6px 12px">📅</button></div><input type="date" id="date" tabindex="-1" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px"></div>
+   <div><label>คำแทนตัว</label><select id="pron"><option value="">โปรดเลือก</option><option>กระผม</option><option>ดิฉัน</option></select></div>
+  </div>
+  <label>ผู้รายงาน (เวร รปภ. ของเมื่อวาน)</label><select id="s_Reporter"></select>
+  <label>1. เวร รปภ.</label><select id="s_Security"></select>
+  <label>2. หัวหน้าชุดตรวจสถานที่เกิดเหตุ</label><select id="s_CrimeScene"></select>
+  <label>3. นายตำรวจเวรผู้ใหญ่</label><select id="s_Inspector"></select>
+ </div>
+ <div class="card">
+  <textarea id="out" readonly></textarea>
+  <button class="btn" id="copy">📋 คัดลอกข้อความ</button> <span id="cmsg"></span>
+ </div>
+</section>
+
+<section id="vP" class="hide">
+ <div class="card">
+  <div class="row">
+   <div><label>ชื่อ-สกุล</label><input type="text" id="n" placeholder="เช่น สมชาย ใจดี"></div>
+   <div><label>ยศ</label><input type="text" id="r" placeholder="เช่น ร.ต.อ."></div>
+  </div>
+  <label>เบอร์โทร</label><input type="tel" id="t" placeholder="0812345678">
+  <label>ตำแหน่ง</label><input type="text" id="o" placeholder="เช่น นวท.(สบ ๓), ผบ.หมู่">
+  <label>สิทธิ์ (เลือกอย่างน้อย 1)</label>
+  <div class="checks">
+   <label><input type="checkbox" value="Security"> 1. Security</label>
+   <label><input type="checkbox" value="CrimeScene"> 2. LeadCSI</label>
+   <label><input type="checkbox" value="Inspector"> 3. Inspector+</label>
+  </div>
+  <div class="msg" id="err"></div>
+  <button class="btn" id="add">＋ เพิ่มบุคลากร</button> <button class="btn hide" id="cancel" style="background:#6b8aa0">ยกเลิก</button>
+ </div>
+ <div class="card" id="list"></div>
+ <div class="card"><label>สำรอง / ตั้งเป็นค่าเริ่มต้น</label><textarea id="bk" style="min-height:140px" placeholder="rank|name|tel|roles|position"></textarea><button class="btn" id="exp">⬇ Export</button> <button class="btn" id="imp">⬆ Import (แทนที่ทั้งหมด)</button><div class="msg" id="bmsg"></div></div>
+</section>
+</main>
+
+<script>
+// pixel clouds
+const px=["....XXXX..........","..XXXXXXXX..XXX...",".XXXXXXXXXXXXXXXX.","XXXXXXXXXXXXXXXXXX"];
+const rects=px.map((r,y)=>[...r].map((c,x)=>c=="X"?`<rect x="${x}" y="${y}" width="1" height="1" fill="#fff"/>`:"").join("")).join("");
+const cloudURL="data:image/svg+xml;utf8,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 4" shape-rendering="crispEdges">${rects}</svg>`);
+[[2,520,110],[10,380,85],[20,600,140],[32,320,95],[42,480,120],[54,640,150],[64,360,100],[74,540,130],[84,420,90],[92,580,115]].forEach(([top,w,dur],i)=>{
+ const c=document.createElement("img");c.src=cloudURL;c.className="cloud";c.alt="";
+ c.style.cssText=`top:${top}%;width:${w}px;animation-duration:${dur}s;animation-delay:-${i*17}s`;document.body.prepend(c)});
+
+const $=id=>document.getElementById(id);
+const ROLES=["Security","CrimeScene","Inspector"];
+const SELS=["Reporter","Security","CrimeScene","Inspector"];
+const LAB={Security:"Security",CrimeScene:"LeadCSI",Inspector:"Inspector+"};
+const MON=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
+let people=[],sel={};
+try{people=JSON.parse(localStorage.getItem("duty_people")||"[]")}catch(e){}
+const save=()=>{try{localStorage.setItem("duty_people",JSON.stringify(people));localStorage.setItem("duty_sel",JSON.stringify(sel))}catch(e){}};
+
+const SEED=`พ.ต.อ.หญิง|รุจิฬา อุปริวงศ์|0847171156|Inspector|นวท.(สบ ๔)
+พ.ต.ท.หญิง|กฤตยา พันธุ์วงศ์|0655082587|CrimeScene,Inspector|นวท.(สบ ๓)
+พ.ต.ท.หญิง|ศีลสุภัทร์ อุ่นขจี|0910269954|CrimeScene,Inspector|นวท.(สบ ๓)
+ว่าที่ พ.ต.ต.หญิง|ชญาพัฒน์ ตาปราบ|0810078570|Inspector|สว.
+ร.ต.อ.หญิง|คุณัญญา คำมูลตรี|0833342780|Security|รอง สว.
+ร.ต.อ.|วีรยุทธ อุตรสัก|0988372899|Security|รอง สว.
+ร.ต.อ.หญิง|ภัทราพร นงนุช|0871043401|Security,CrimeScene|นวท.(สบ ๑)
+ร.ต.อ.|อนุชา ประจันตะเสน|0896214359|Security,CrimeScene|นวท.(สบ ๑)
+ร.ต.อ.หญิง|อภิชญา พาทา|0997543852|Security,CrimeScene|นวท.(สบ ๑)
+ร.ต.อ.|กัณฑ์ชนก มุ้ยพรม|0857311597|Security,CrimeScene|นวท.(สบ ๑)
+ร.ต.อ.|โชติทัศ ศรีบุญ|0990005988|Security,CrimeScene|นวท.(สบ ๑)
+ร.ต.อ.|เนติธร คุณดิลกณัฐวสา|0951284228|Security,CrimeScene|นวท.(สบ ๑)
+ด.ต.|ธนภาค เปรมปรีดิ์|0959285252|Security|ผบ.หมู่
+ด.ต.|วชิร มณีเกตุ|0925244893|Security|ผบ.หมู่
+จ.ส.ต.|วิทยา เครือวัลย์|0880443261|Security|ผบ.หมู่
+ส.ต.ท.|บุญญศักดิ์ สุกใส|0825974291|Security|ผบ.หมู่
+ส.ต.ท.|ภูมินทร์ นิลมูล|0860350649|Security|ผบ.หมู่
+ส.ต.ท.|วสุพล หลุยจันทึก|0934751782|Security|ผบ.หมู่
+ส.ต.ต.|พสิศร์ พิทยาวุธวินิจ|0874925859|Security|ผบ.หมู่
+ส.ต.ต.หญิง|ประพิชญา ผ่านผิว|0814396116|Security|ผบ.หมู่
+ส.ต.ต.หญิง|คุณัญญา ลำเภาพันธ์|0883681611|Security|ผบ.หมู่
+ส.ต.ต.หญิง|พรรณภา ทับมะเริง|0951890687|Security|ผบ.หมู่
+ร.ต.อ.หญิง|นภสร เพ็งอินทร์|0830153342|Security|นวท.(สบ ๑)
+ร.ต.อ.หญิง|เบญจมาศ นาคพั้ว|0989318523|Security,CrimeScene|นวท.(สบ ๑)`.split("\n");
+const SEEDV="4";let seedv="";try{seedv=localStorage.getItem("duty_seedv")||""}catch(e){}
+if(seedv!==SEEDV){people=SEED.map((l,i)=>{const [rank,name,tel,rs,pos]=l.split("|");return{id:Date.now()+i,name,rank,tel,roles:rs.split(","),pos}});save();try{localStorage.setItem("duty_seedv",SEEDV)}catch(e){}}
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+$("date").value=iso(new Date());
+const p2=n=>String(n).padStart(2,"0");
+const showD=()=>{const [y,m,d]=$("date").value.split("-");$("dtxt").value=`${d}/${m}/${String(+y+543).slice(-2)}`};
+showD();
+const thai=d=>d.getDate()+" "+MON[d.getMonth()]+" "+String(d.getFullYear()+543).slice(-2);
+
+function tab(r){$("vR").classList.toggle("hide",!r);$("vP").classList.toggle("hide",r);$("tR").classList.toggle("on",r);$("tP").classList.toggle("on",!r)}
+$("tR").onclick=()=>tab(true);$("tP").onclick=()=>tab(false);
+
+function fillSelects(){
+ SELS.forEach(role=>{
+  const s=$("s_"+role),opts=people.filter(p=>p.roles.includes(role==="Reporter"?"Security":role));
+  s.innerHTML=`<option value="">${opts.length?"โปรดเลือก":"— ยังไม่มีบุคลากรที่มีสิทธิ์นี้ —"}</option>`+opts.map(p=>`<option value="${p.id}">${esc(p.rank)} ${esc(p.name)}</option>`).join("");
+  if(opts.some(p=>p.id==sel[role]))s.value=sel[role];else sel[role]=s.value;
+ });
+}
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const get=role=>people.find(p=>p.id==$("s_"+role).value);
+
+function build(){
+ const [y,m,d]=$("date").value.split("-").map(Number);
+ const today=new Date(y,m-1,d),yest=new Date(y,m-1,d-1);
+ const rep=get("Reporter"),sec=get("Security"),cs=get("CrimeScene"),ins=get("Inspector");
+ const nm=p=>p?`${p.rank} ${p.name}`:"[โปรดเลือก]";
+ const tel=p=>p?p.tel.replace(/\D/g,""):"";
+ const T="\t";
+ $("out").value=`เรียนผู้บังคับบัญชา
+
+${T}${$("pron").value||"[โปรดเลือก]"} ${rep?`${rep.rank} ${rep.name} ${rep.pos||""}`.trim():"[โปรดเลือก]"} พฐ.จว.เพชรบูรณ์ ปฏิบัติหน้าที่เวร รปภ. ตั้งแต่เวลา 08:30 น. ของวันที่ ${thai(yest)} ถึงเวลา 08:30 น. ของวันที่ ${thai(today)} ระหว่างปฏิบัติหน้าที่เหตุการณ์ปกติ และขอส่งมอบหน้าที่ให้เวรผลัดใหม่โดยมีรายละเอียดดังนี้
+
+${T}เวรประจำวันที่ ${thai(today)}
+
+${T}1. เวร รปภ.: ${nm(sec)}
+โทร: ${tel(sec)}
+${T}2. หัวหน้าชุดตรวจสถานที่เกิดเหตุ: ${nm(cs)}
+โทร: ${tel(cs)}
+${T}3. นายตำรวจเวรผู้ใหญ่:  ${nm(ins)}
+โทร: ${tel(ins)}
+
+${T}จึงเรียนมาเพื่อโปรดทราบ`;
+}
+SELS.forEach(r=>$("s_"+r).onchange=e=>{sel[r]=e.target.value;save();build()});
+$("date").oninput=()=>{showD();build()};
+$("dtxt").oninput=()=>{const m=$("dtxt").value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2})$/);if(!m)return;const d=+m[1],mo=+m[2],y=2500+ +m[3]-543,t=new Date(y,mo-1,d);if(t.getDate()!==d||t.getMonth()!==mo-1)return;$("date").value=`${y}-${p2(mo)}-${p2(d)}`;build()};
+$("dtxt").onblur=showD;
+$("dbtn").onclick=()=>{try{$("date").showPicker()}catch(e){$("date").focus();$("date").click()}};$("pron").onchange=build;
+
+$("copy").onclick=async()=>{
+ const t=$("out").value;
+ try{await navigator.clipboard.writeText(t)}catch(e){$("out").select();document.execCommand("copy")}
+ $("cmsg").textContent="✅ คัดลอกแล้ว";setTimeout(()=>$("cmsg").textContent="",2000);
+};
+
+function renderList(){
+ $("list").innerHTML=people.length?people.map(p=>`<div class="p"><div><b>${esc(p.rank)} ${esc(p.name)}</b> ${esc(p.pos||"")} · ${esc(p.tel)}<br>${p.roles.map(r=>`<span class="tag">${LAB[r]||r}</span>`).join("")}</div><div style="display:flex;gap:6px"><button class="btn ed" data-id="${p.id}">แก้ไข</button><button class="btn del" data-id="${p.id}">ลบ</button></div></div>`).join(""):"ยังไม่มีบุคลากร";
+ document.querySelectorAll(".del").forEach(b=>b.onclick=()=>{
+  if(b.dataset.sure){people=people.filter(p=>p.id!=b.dataset.id);save();refresh()}
+  else{b.dataset.sure=1;b.textContent="ยืนยัน?"}
+ });
+ document.querySelectorAll(".ed").forEach(b=>b.onclick=()=>{
+  const p=people.find(x=>x.id==b.dataset.id);if(!p)return;
+  editId=p.id;$("n").value=p.name;$("r").value=p.rank;$("t").value=p.tel;$("o").value=p.pos||"";
+  document.querySelectorAll(".checks input").forEach(c=>c.checked=p.roles.includes(c.value));
+  $("add").textContent="💾 บันทึกการแก้ไข";$("cancel").classList.remove("hide");$("err").textContent="";
+  $("n").scrollIntoView({behavior:"smooth",block:"center"});
+ });
+}
+$("add").onclick=()=>{
+ const name=$("n").value.trim(),rank=$("r").value.trim(),tel=$("t").value.trim(),pos=$("o").value.trim();
+ const roles=[...document.querySelectorAll(".checks input:checked")].map(c=>c.value);
+ if(!name||!rank||!tel){$("err").textContent="กรุณากรอกชื่อ ยศ และเบอร์โทร";return}
+ if(!roles.length){$("err").textContent="เลือกสิทธิ์อย่างน้อย 1 อย่าง";return}
+ $("err").textContent="";
+ if(editId){const p=people.find(x=>x.id==editId);if(p)Object.assign(p,{name,rank,tel,roles,pos})}
+ else people.push({id:Date.now(),name,rank,tel,roles,pos});
+ save();resetForm();refresh();
+};
+let editId=null;
+function resetForm(){editId=null;$("n").value=$("r").value=$("t").value=$("o").value="";document.querySelectorAll(".checks input").forEach(c=>c.checked=false);$("add").textContent="＋ เพิ่มบุคลากร";$("cancel").classList.add("hide")}
+$("cancel").onclick=resetForm;
+function refresh(){renderList();fillSelects();build()}
+$("exp").onclick=async()=>{const t=people.map(p=>[p.rank,p.name,p.tel,p.roles.join(","),p.pos||""].join("|")).join("\n");$("bk").value=t;try{await navigator.clipboard.writeText(t);$("bmsg").textContent="✅ คัดลอกแล้ว"}catch(e){$("bmsg").textContent="เลือกข้อความแล้วคัดลอกเอง"}};
+let ic=0;
+$("imp").onclick=()=>{const L=$("bk").value.split("\n").map(s=>s.trim()).filter(Boolean);if(!L.length)return;
+ if(!ic){ic=1;$("imp").textContent="ยืนยันแทนที่ทั้งหมด?";return}
+ ic=0;$("imp").textContent="⬆ Import (แทนที่ทั้งหมด)";
+ people=L.map((l,i)=>{const [rank,name,tel,rs,pos]=l.split("|");let roles=(rs||"").split(",").filter(r=>ROLES.includes(r));if(!roles.length)roles=["Security"];return{id:Date.now()+i,name:(name||"").trim(),rank:(rank||"").trim(),tel:(tel||"").trim(),roles,pos:(pos||"").trim()}}).filter(p=>p.name);
+ save();refresh()};
+refresh();
+</script>
+</body>
+</html>
