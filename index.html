@@ -26,7 +26,7 @@ h1{font-size:1.5rem;margin:6px 0 14px;color:#fff;text-shadow:2px 2px 0 #0a5f9e;l
 .tabs button.on{background:#ffe066;color:#6a4a00}
 .card{background:var(--card);border:3px solid #fff;box-shadow:4px 4px 0 rgba(10,95,158,.6);padding:14px;margin-bottom:14px;backdrop-filter:blur(4px)}
 label{display:block;font-size:.85rem;font-weight:700;margin:10px 0 4px}
-input[type=text],input[type=tel],input[type=date],select,textarea{width:100%;padding:9px;border:2px solid var(--line);background:var(--field);color:var(--ink);font:inherit;border-radius:0}
+input[type=password],input[type=text],input[type=tel],input[type=date],select,textarea{width:100%;padding:9px;border:2px solid var(--line);background:var(--field);color:var(--ink);font:inherit;border-radius:0}
 textarea{min-height:330px;white-space:pre-wrap;line-height:1.5}
 .btn{padding:10px 16px;border:3px solid #fff;background:var(--accent);color:#fff;font:inherit;font-weight:700;cursor:pointer;box-shadow:3px 3px 0 #0a5f9e;margin-top:10px}
 .btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #0a5f9e}
@@ -41,10 +41,12 @@ textarea{min-height:330px;white-space:pre-wrap;line-height:1.5}
 .tag{display:inline-block;font-size:.7rem;background:#ffe066;color:#6a4a00;padding:1px 6px;margin:2px 4px 0 0;font-weight:700}
 .msg{font-size:.85rem;color:var(--danger);min-height:1.2em;margin-top:6px;font-weight:700}
 .hide{display:none}
+#lock{position:relative;z-index:1;max-width:420px;margin:0 auto;padding:18vh 14px 0}
 </style>
 </head>
 <body>
-<main>
+<div id="lock"><h1>🌞 รายงานเวร รปภ.</h1><div class="card"><label>กรอกรหัส 9 หลักเพื่อเปิด</label><input type="password" id="code" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="●●●●●●●●●"><button class="btn" id="lbtn">🔓 เปิด</button><div class="msg" id="lerr"></div></div></div>
+<main id="app" class="hide">
 <h1>🌞 รายงานเวร รปภ.</h1>
 <div class="tabs"><button id="tR" class="on">รายงาน</button><button id="tP">บุคลากร</button></div>
 
@@ -97,40 +99,25 @@ const cloudURL="data:image/svg+xml;utf8,"+encodeURIComponent(`<svg xmlns="http:/
  c.style.cssText=`top:${top}%;width:${w}px;animation-duration:${dur}s;animation-delay:-${i*17}s`;document.body.prepend(c)});
 
 const $=id=>document.getElementById(id);
+const ENC={s:"+Lj1Blhvr15xogNyppRrog==",i:600000,d:"/i97lyUgd/hi8h6z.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"};
+const unb=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
+const b64=u=>btoa(Array.from(u,c=>String.fromCharCode(c)).join(""));
+let KEY=null;
+async function derive(c){const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(c),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:unb(ENC.s),iterations:ENC.i,hash:"SHA-256"},k,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+const enc=async t=>{const iv=crypto.getRandomValues(new Uint8Array(12));const c=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},KEY,new TextEncoder().encode(t)));return b64(iv)+"."+b64(c)};
+const dec=async x=>{const [a,b]=x.split(".");return new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:unb(a)},KEY,unb(b)))};
+async function startApp(SEED_TEXT){
 const ROLES=["Security","CrimeScene","Inspector"];
 const SELS=["Reporter","Security","CrimeScene","Inspector"];
 const LAB={Security:"Security",CrimeScene:"LeadCSI",Inspector:"Inspector+"};
 const MON=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
-let people=[],sel={};
-try{people=JSON.parse(localStorage.getItem("duty_people")||"[]")}catch(e){}
-const save=()=>{try{localStorage.setItem("duty_people",JSON.stringify(people));localStorage.setItem("duty_sel",JSON.stringify(sel))}catch(e){}};
+let people=[],sel={},loaded=false;
+try{["duty_people","duty_sel","duty_seeded"].forEach(k=>localStorage.removeItem(k));const t=localStorage.getItem("duty_enc");if(t){people=JSON.parse(await dec(t));loaded=Array.isArray(people)}}catch(e){people=[]}
+const save=()=>{enc(JSON.stringify(people)).then(t=>{try{localStorage.setItem("duty_enc",t)}catch(e){}})};
 
-const SEED=`พ.ต.อ.หญิง|รุจิฬา อุปริวงศ์|0847171156|Inspector|นวท.(สบ ๔)
-พ.ต.ท.หญิง|กฤตยา พันธุ์วงศ์|0655082587|CrimeScene,Inspector|นวท.(สบ ๓)
-พ.ต.ท.หญิง|ศีลสุภัทร์ อุ่นขจี|0910269954|CrimeScene,Inspector|นวท.(สบ ๓)
-ว่าที่ พ.ต.ต.หญิง|ชญาพัฒน์ ตาปราบ|0810078570|Inspector|สว.
-ร.ต.อ.หญิง|คุณัญญา คำมูลตรี|0833342780|Security|รอง สว.
-ร.ต.อ.|วีรยุทธ อุตรสัก|0988372899|Security|รอง สว.
-ร.ต.อ.หญิง|ภัทราพร นงนุช|0871043401|Security,CrimeScene|นวท.(สบ ๑)
-ร.ต.อ.|อนุชา ประจันตะเสน|0896214359|Security,CrimeScene|นวท.(สบ ๑)
-ร.ต.อ.หญิง|อภิชญา พาทา|0997543852|Security,CrimeScene|นวท.(สบ ๑)
-ร.ต.อ.|กัณฑ์ชนก มุ้ยพรม|0857311597|Security,CrimeScene|นวท.(สบ ๑)
-ร.ต.อ.|โชติทัศ ศรีบุญ|0990005988|Security,CrimeScene|นวท.(สบ ๑)
-ร.ต.อ.|เนติธร คุณดิลกณัฐวสา|0951284228|Security,CrimeScene|นวท.(สบ ๑)
-ด.ต.|ธนภาค เปรมปรีดิ์|0959285252|Security|ผบ.หมู่
-ด.ต.|วชิร มณีเกตุ|0925244893|Security|ผบ.หมู่
-จ.ส.ต.|วิทยา เครือวัลย์|0880443261|Security|ผบ.หมู่
-ส.ต.ท.|บุญญศักดิ์ สุกใส|0825974291|Security|ผบ.หมู่
-ส.ต.ท.|ภูมินทร์ นิลมูล|0860350649|Security|ผบ.หมู่
-ส.ต.ท.|วสุพล หลุยจันทึก|0934751782|Security|ผบ.หมู่
-ส.ต.ต.|พสิศร์ พิทยาวุธวินิจ|0874925859|Security|ผบ.หมู่
-ส.ต.ต.หญิง|ประพิชญา ผ่านผิว|0814396116|Security|ผบ.หมู่
-ส.ต.ต.หญิง|คุณัญญา ลำเภาพันธ์|0883681611|Security|ผบ.หมู่
-ส.ต.ต.หญิง|พรรณภา ทับมะเริง|0951890687|Security|ผบ.หมู่
-ร.ต.อ.หญิง|นภสร เพ็งอินทร์|0830153342|Security|นวท.(สบ ๑)
-ร.ต.อ.หญิง|เบญจมาศ นาคพั้ว|0989318523|Security,CrimeScene|นวท.(สบ ๑)`.split("\n");
+const SEED=SEED_TEXT.split("\n");
 const SEEDV="4";let seedv="";try{seedv=localStorage.getItem("duty_seedv")||""}catch(e){}
-if(seedv!==SEEDV){people=SEED.map((l,i)=>{const [rank,name,tel,rs,pos]=l.split("|");return{id:Date.now()+i,name,rank,tel,roles:rs.split(","),pos}});save();try{localStorage.setItem("duty_seedv",SEEDV)}catch(e){}}
+if(!loaded||seedv!==SEEDV){people=SEED.map((l,i)=>{const [rank,name,tel,rs,pos]=l.split("|");return{id:Date.now()+i,name,rank,tel,roles:rs.split(","),pos}});save();try{localStorage.setItem("duty_seedv",SEEDV)}catch(e){}}
 const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 $("date").value=iso(new Date());
 const p2=n=>String(n).padStart(2,"0");
@@ -221,6 +208,20 @@ $("imp").onclick=()=>{const L=$("bk").value.split("\n").map(s=>s.trim()).filter(
  people=L.map((l,i)=>{const [rank,name,tel,rs,pos]=l.split("|");let roles=(rs||"").split(",").filter(r=>ROLES.includes(r));if(!roles.length)roles=["Security"];return{id:Date.now()+i,name:(name||"").trim(),rank:(rank||"").trim(),tel:(tel||"").trim(),roles,pos:(pos||"").trim()}}).filter(p=>p.name);
  save();refresh()};
 refresh();
+
+}
+
+async function tryUnlock(){
+ const c=$("code").value.trim();
+ if(!/^\d{9}$/.test(c)){$("lerr").textContent="กรอกตัวเลข 9 หลัก";return}
+ $("lbtn").disabled=true;$("lerr").textContent="กำลังตรวจสอบ…";
+ let seed;
+ try{KEY=await derive(c);seed=await dec(ENC.d)}catch(e){KEY=null;$("lerr").textContent="รหัสไม่ถูกต้อง";$("code").value="";$("lbtn").disabled=false;return}
+ await startApp(seed);$("lock").classList.add("hide");$("app").classList.remove("hide");
+}
+$("lbtn").onclick=tryUnlock;
+$("code").onkeydown=e=>{if(e.key==="Enter")tryUnlock()};
+$("code").oninput=()=>{$("code").value=$("code").value.replace(/\D/g,"");if($("code").value.length===9)tryUnlock()};
 </script>
 </body>
 </html>
