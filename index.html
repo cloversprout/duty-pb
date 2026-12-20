@@ -62,7 +62,7 @@ textarea{min-height:330px;white-space:pre-wrap;line-height:1.5}
   <label>3. นายตำรวจเวรผู้ใหญ่</label><select id="s_Inspector"></select>
  </div>
  <div class="card">
-  <textarea id="out" readonly></textarea>
+  <div style="font-size:.8rem;margin-bottom:6px">🔒 ข้อความนี้ปิดบังนามสกุลและเบอร์โทร — ปุ่มคัดลอกจะได้ข้อมูลจริง</div><textarea id="out" readonly></textarea>
   <button class="btn" id="copy">📋 คัดลอกข้อความ</button> <span id="cmsg"></span>
  </div>
 </section>
@@ -85,7 +85,10 @@ textarea{min-height:330px;white-space:pre-wrap;line-height:1.5}
   <button class="btn" id="add">＋ เพิ่มบุคลากร</button> <button class="btn hide" id="cancel" style="background:#6b8aa0">ยกเลิก</button>
  </div>
  <div class="card" id="list"></div>
- <div class="card"><label>สำรอง / ตั้งเป็นค่าเริ่มต้น</label><textarea id="bk" style="min-height:140px" placeholder="rank|name|tel|roles|position"></textarea><button class="btn" id="exp">⬇ Export</button> <button class="btn" id="imp">⬆ Import (แทนที่ทั้งหมด)</button><div class="msg" id="bmsg"></div></div>
+ <div class="card"><label>🔑 ผู้ดูแล: สำรอง / ตั้งเป็นค่าเริ่มต้น</label>
+  <div id="alock"><input type="password" id="acode" placeholder="รหัสผู้ดูแล" autocomplete="off"><button class="btn" id="aok">🔓 ปลดล็อก</button></div>
+  <div id="abox" class="hide"><textarea id="bk" style="min-height:140px" placeholder="ข้อความที่เข้ารหัส (DR1.…)"></textarea><button class="btn" id="exp">⬇ Export (เข้ารหัส)</button> <button class="btn" id="imp">⬆ Import (แทนที่ทั้งหมด)</button><div class="msg" id="bmsg"></div></div>
+  <div class="msg" id="aerr"></div></div>
 </section>
 </main>
 
@@ -106,6 +109,8 @@ let KEY=null;
 async function derive(c){const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(c),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:unb(ENC.s),iterations:ENC.i,hash:"SHA-256"},k,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
 const enc=async t=>{const iv=crypto.getRandomValues(new Uint8Array(12));const c=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},KEY,new TextEncoder().encode(t)));return b64(iv)+"."+b64(c)};
 const dec=async x=>{const [a,b]=x.split(".");return new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:unb(a)},KEY,unb(b)))};
+const ADM_ENC={s:"J3OaEiBWhaYheQzHvefhFA==",i:600000,d:"9xQTYrwkZhDq1NLC.AwZlUrriD0kSB7moTxy97qXx"};
+async function deriveK(c,salt,it){const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(c),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:it,hash:"SHA-256"},k,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
 async function startApp(SEED_TEXT){
 const ROLES=["Security","CrimeScene","Inspector"];
 const SELS=["Reporter","Security","CrimeScene","Inspector"];
@@ -131,10 +136,12 @@ $("tR").onclick=()=>tab(true);$("tP").onclick=()=>tab(false);
 function fillSelects(){
  SELS.forEach(role=>{
   const s=$("s_"+role),opts=people.filter(p=>p.roles.includes(role==="Reporter"?"Security":role));
-  s.innerHTML=`<option value="">${opts.length?"โปรดเลือก":"— ยังไม่มีบุคลากรที่มีสิทธิ์นี้ —"}</option>`+opts.map(p=>`<option value="${p.id}">${esc(p.rank)} ${esc(p.name)}</option>`).join("");
+  s.innerHTML=`<option value="">${opts.length?"โปรดเลือก":"— ยังไม่มีบุคลากรที่มีสิทธิ์นี้ —"}</option>`+opts.map(p=>`<option value="${p.id}">${esc(p.rank)} ${esc(mn(p.name))}</option>`).join("");
   if(opts.some(p=>p.id==sel[role]))s.value=sel[role];else sel[role]=s.value;
  });
 }
+let MASK=true,REAL="";
+const mn=n=>{const i=n.indexOf(" ");return i<0?n:n.slice(0,i)+" *****"};
 const lat=x=>x.replace(/[๐-๙]/g,c=>"๐๑๒๓๔๕๖๗๘๙".indexOf(c));
 const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const get=role=>people.find(p=>p.id==$("s_"+role).value);
@@ -143,12 +150,12 @@ function build(){
  const [y,m,d]=$("date").value.split("-").map(Number);
  const today=new Date(y,m-1,d),yest=new Date(y,m-1,d-1);
  const rep=get("Reporter"),sec=get("Security"),cs=get("CrimeScene"),ins=get("Inspector");
- const nm=p=>p?`${p.rank} ${p.name}`:"[โปรดเลือก]";
- const tel=p=>p?p.tel.replace(/\D/g,""):"";
+ const nm=p=>p?`${p.rank} ${MASK?mn(p.name):p.name}`:"[โปรดเลือก]";
+ const tel=p=>p?(MASK?"**********":p.tel.replace(/\D/g,"")):"";
  const T="\t";
- $("out").value=`เรียนผู้บังคับบัญชา
+ const gen=()=>`เรียนผู้บังคับบัญชา
 
-${T}${$("pron").value||"[โปรดเลือก]"} ${rep?`${rep.rank} ${rep.name} ${rep.pos||""}`.trim():"[โปรดเลือก]"} พฐ.จว.เพชรบูรณ์ ปฏิบัติหน้าที่เวร รปภ. ตั้งแต่เวลา 08:30 น. ของวันที่ ${thai(yest)} ถึงเวลา 08:30 น. ของวันที่ ${thai(today)} ระหว่างปฏิบัติหน้าที่เหตุการณ์ปกติ และขอส่งมอบหน้าที่ให้เวรผลัดใหม่โดยมีรายละเอียดดังนี้
+${T}${$("pron").value||"[โปรดเลือก]"} ${rep?`${rep.rank} ${MASK?mn(rep.name):rep.name} ${rep.pos||""}`.trim():"[โปรดเลือก]"} พฐ.จว.เพชรบูรณ์ ปฏิบัติหน้าที่เวร รปภ. ตั้งแต่เวลา 08:30 น. ของวันที่ ${thai(yest)} ถึงเวลา 08:30 น. ของวันที่ ${thai(today)} ระหว่างปฏิบัติหน้าที่เหตุการณ์ปกติ และขอส่งมอบหน้าที่ให้เวรผลัดใหม่โดยมีรายละเอียดดังนี้
 
 ${T}เวรประจำวันที่ ${thai(today)}
 
@@ -160,6 +167,7 @@ ${T}3. นายตำรวจเวรผู้ใหญ่:  ${nm(ins)}
 โทร: ${tel(ins)}
 
 ${T}จึงเรียนมาเพื่อโปรดทราบ`;
+ MASK=false;REAL=gen();MASK=true;$("out").value=gen();
 }
 SELS.forEach(r=>$("s_"+r).onchange=e=>{sel[r]=e.target.value;save();build()});
 $("date").oninput=()=>{showD();build()};
@@ -168,13 +176,13 @@ $("dtxt").onblur=showD;
 $("dbtn").onclick=()=>{try{$("date").showPicker()}catch(e){$("date").focus();$("date").click()}};$("pron").onchange=build;
 
 $("copy").onclick=async()=>{
- const t=$("out").value;
- try{await navigator.clipboard.writeText(t)}catch(e){$("out").select();document.execCommand("copy")}
+ const t=REAL;
+ try{await navigator.clipboard.writeText(t)}catch(e){const o=$("out");o.value=t;o.select();document.execCommand("copy");build()}
  $("cmsg").textContent="✅ คัดลอกแล้ว";setTimeout(()=>$("cmsg").textContent="",2000);
 };
 
 function renderList(){
- $("list").innerHTML=people.length?people.map(p=>`<div class="p"><div><b>${esc(p.rank)} ${esc(p.name)}</b> ${esc(p.pos||"")} · ${esc(p.tel)}<br>${p.roles.map(r=>`<span class="tag">${LAB[r]||r}</span>`).join("")}</div><div style="display:flex;gap:6px"><button class="btn ed" data-id="${p.id}">แก้ไข</button><button class="btn del" data-id="${p.id}">ลบ</button></div></div>`).join(""):"ยังไม่มีบุคลากร";
+ $("list").innerHTML=people.length?people.map(p=>`<div class="p"><div><b>${esc(p.rank)} ${esc(mn(p.name))}</b> ${esc(p.pos||"")} · **********<br>${p.roles.map(r=>`<span class="tag">${LAB[r]||r}</span>`).join("")}</div><div style="display:flex;gap:6px"><button class="btn ed" data-id="${p.id}">แก้ไข</button><button class="btn del" data-id="${p.id}">ลบ</button></div></div>`).join(""):"ยังไม่มีบุคลากร";
  document.querySelectorAll(".del").forEach(b=>b.onclick=()=>{
   if(b.dataset.sure){people=people.filter(p=>p.id!=b.dataset.id);save();refresh()}
   else{b.dataset.sure=1;b.textContent="ยืนยัน?"}
@@ -201,13 +209,25 @@ let editId=null;
 function resetForm(){editId=null;$("n").value=$("r").value=$("t").value=$("o").value="";document.querySelectorAll(".checks input").forEach(c=>c.checked=false);$("add").textContent="＋ เพิ่มบุคลากร";$("cancel").classList.add("hide")}
 $("cancel").onclick=resetForm;
 function refresh(){renderList();fillSelects();build()}
-$("exp").onclick=async()=>{const t=people.map(p=>[p.rank,p.name,p.tel,p.roles.join(","),p.pos||""].join("|")).join("\n");$("bk").value=t;try{await navigator.clipboard.writeText(t);$("bmsg").textContent="✅ คัดลอกแล้ว"}catch(e){$("bmsg").textContent="เลือกข้อความแล้วคัดลอกเอง"}};
+let ADM="";
+$("aok").onclick=async()=>{const c=$("acode").value;if(!c)return;$("aerr").textContent="กำลังตรวจสอบ…";
+ try{const k=await deriveK(c,unb(ADM_ENC.s),ADM_ENC.i);const [a,b]=ADM_ENC.d.split(".");const t=new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:unb(a)},k,unb(b)));if(t!=="ok")throw 0;ADM=c;$("acode").value="";$("alock").classList.add("hide");$("abox").classList.remove("hide");$("aerr").textContent=""}
+ catch(e){$("aerr").textContent="รหัสผู้ดูแลไม่ถูกต้อง";$("acode").value=""}};
+$("acode").onkeydown=e=>{if(e.key==="Enter")$("aok").click()};
+$("exp").onclick=async()=>{if(!ADM)return;const t=people.map(p=>[p.rank,p.name,p.tel,p.roles.join(","),p.pos||""].join("|")).join("\n");
+ const sa=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+ const k=await deriveK(ADM,sa,ENC.i);
+ const c=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},k,new TextEncoder().encode(t)));
+ const out="DR1."+b64(sa)+"."+b64(iv)+"."+b64(c);$("bk").value=out;
+ try{await navigator.clipboard.writeText(out);$("bmsg").textContent="✅ คัดลอกแล้ว (เข้ารหัส)"}catch(e){$("bmsg").textContent="เลือกข้อความแล้วคัดลอกเอง"}};
 let ic=0;
-$("imp").onclick=()=>{const L=$("bk").value.split("\n").map(s=>s.trim()).filter(Boolean);if(!L.length)return;
+$("imp").onclick=async()=>{if(!ADM)return;const x=$("bk").value.trim();if(!x)return;
  if(!ic){ic=1;$("imp").textContent="ยืนยันแทนที่ทั้งหมด?";return}
  ic=0;$("imp").textContent="⬆ Import (แทนที่ทั้งหมด)";
- people=L.map((l,i)=>{const [rank,name,tel,rs,pos]=l.split("|");let roles=(rs||"").split(",").filter(r=>ROLES.includes(r));if(!roles.length)roles=["Security"];return{id:Date.now()+i,name:lat((name||"").trim()),rank:lat((rank||"").trim()),tel:lat((tel||"").trim()),roles,pos:lat((pos||"").trim())}}).filter(p=>p.name);
- save();refresh()};
+ let t;try{const [h,sa,iv,ct]=x.split(".");if(h!=="DR1")throw 0;const k=await deriveK(ADM,unb(sa),ENC.i);t=new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:unb(iv)},k,unb(ct)))}catch(e){$("bmsg").textContent="ข้อความไม่ถูกต้อง หรือรหัสไม่ตรง";return}
+ const L=t.split("\n").map(q=>q.trim()).filter(Boolean);
+ people=L.map((l,n)=>{const [rank,name,tel,rs,pos]=l.split("|");let roles=(rs||"").split(",").filter(r=>ROLES.includes(r));if(!roles.length)roles=["Security"];return{id:Date.now()+n,name:lat((name||"").trim()),rank:lat((rank||"").trim()),tel:lat((tel||"").trim()),roles,pos:lat((pos||"").trim())}}).filter(p=>p.name);
+ save();refresh();$("bmsg").textContent="✅ นำเข้าแล้ว"};
 refresh();
 
 }
